@@ -21,9 +21,12 @@
             <TextBlock Text="Состояние программы" Style="{StaticResource SectionTitle}" Margin="2,0,0,8" />
             <controls:SettingsCard Glyph="{Binding StatusGlyph}" Title="{Binding StatusTitle}" Description="{Binding StatusDetails}">
                 <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Enabled}"
-                          ToolTip="Включить или приостановить центрирование"
-                          AutomationProperties.Name="Центрирование включено" />
+                          ToolTip="Включить или приостановить WinCenter"
+                          AutomationProperties.Name="WinCenter включён" />
             </controls:SettingsCard>
+
+            <TextBlock Text="Расположение окон" Style="{StaticResource SectionTitle}" />
+            <controls:LayoutPanel />
 
             <!-- Centering -->
             <TextBlock Text="Центрирование" Style="{StaticResource SectionTitle}" />
@@ -256,7 +259,7 @@
                     </controls:SettingsCard>
                     <Border Style="{StaticResource Divider}" />
                     <controls:SettingsCard Style="{StaticResource SettingsRow}" Title="Выйти из программы"
-                                           Description="Окна перестанут центрироваться до следующего запуска WinCenter">
+                                           Description="Центрирование и расстановка окон остановятся до следующего запуска WinCenter">
                         <Button Content="Выйти" MinWidth="96" Command="{Binding ExitCommand}"
                                 AutomationProperties.Name="Выйти из программы" />
                     </controls:SettingsCard>

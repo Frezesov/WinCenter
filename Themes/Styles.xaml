@@ -36,6 +36,22 @@
     </Style>
 
     <!-- Text styles -->
+    <ControlTemplate x:Key="MonitorButton" TargetType="Button">
+        <Grid>
+            <ContentPresenter />
+            <Border x:Name="Outline" CornerRadius="7" IsHitTestVisible="False"
+                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="2" Opacity="0" />
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Outline" Property="Opacity" Value="0.7" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Outline" Property="Opacity" Value="1" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <Style x:Key="SectionTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -538,9 +554,9 @@
                         </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <DataTrigger Binding="{Binding DisplayParts.Count, RelativeSource={RelativeSource TemplatedParent}}" Value="0">
+                        <Trigger SourceName="Keys" Property="HasItems" Value="False">
                             <Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible" />
-                        </DataTrigger>
+                        </Trigger>
                         <Trigger Property="IsCapturing" Value="True">
                             <Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />

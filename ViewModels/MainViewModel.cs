@@ -9,7 +9,7 @@ namespace WinCenter.ViewModels;
 
 public enum UpdateState { Unknown, Checking, UpToDate, Available, Failed }
 
-public sealed class MainViewModel : ObservableObject, IDisposable
+public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private const string ProjectPage = "https://github.com/Frezesov/WinCenter";
     private const string OriginalPage = "https://kamilszymborski.github.io/";
@@ -48,6 +48,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _hotkeys = new HotkeyService();
         _hotkeys.Pressed += () => CenterAsync(Native.GetForegroundWindow());
+        _hotkeys.RestorePressed += RestoreLayoutNow;
 
         _auto = new AutoCenterService(() => CurrentOptions)
         {
@@ -59,7 +60,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         settings.ExcludedApps.RemoveAll(a => string.IsNullOrWhiteSpace(a.Exe));
         ExcludedApps = new ObservableCollection<ExcludedAppViewModel>(
             settings.ExcludedApps.Select(a => new ExcludedAppViewModel(a, RemoveExclusion)));
-        ApplyExclusions();
+        InitializeLayout();
 
         _watcher = new ForegroundWatcher();
         _watcher.ForegroundChanged += _auto.OnForegroundChanged;
@@ -105,6 +106,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 return;
             ApplyHotkey();
             _auto.SetActive(value && AutoEnabled);
+            ConfigureLayout();
             OnPropertyChanged(nameof(StatusText));
             OnPropertyChanged(nameof(StatusTitle));
             OnPropertyChanged(nameof(StatusGlyph));
@@ -229,7 +231,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyExclusions()
     {
-        _auto.ExcludedExes = _settings.ExcludedApps.Select(a => a.Exe).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var excluded = _settings.ExcludedApps.Select(a => a.Exe).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (RestoreLayout)
+            excluded.UnionWith(_settings.Layout.Where(r => r.Enabled).Select(r => r.Exe));
+        _auto.ExcludedExes = excluded;
         OnPropertyChanged(nameof(HasExclusions));
     }
 
@@ -338,7 +343,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string StatusText => Enabled ? "Работает" : "Приостановлено";
 
-    public string StatusTitle => Enabled ? "Центрирование работает" : "Центрирование приостановлено";
+    public string StatusTitle => Enabled ? "WinCenter работает" : "WinCenter на паузе";
 
     // Segoe Fluent Icons: Completed when running, Pause when paused.
     public string StatusGlyph => Enabled ? "\uE930" : "\uE769";
@@ -454,13 +459,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get
         {
             if (!Enabled)
-                return "Окна не центрируются, пока программа на паузе";
+                return "Автоматические действия и сочетания клавиш отключены";
             var parts = new List<string>(2);
             if (HotkeyEnabled && Hotkey.IsValid)
                 parts.Add($"{Hotkey} — центрировать активное окно");
             if (AutoEnabled)
                 parts.Add("автоцентрирование включено");
-            return parts.Count == 0 ? "Все способы центрирования выключены" : string.Join(" · ", parts);
+            if (RestoreLayout && HasActiveWindows)
+                parts.Add("авторасстановка включена");
+            return parts.Count == 0 ? "Автоматические действия выключены" : string.Join(" · ", parts);
         }
     }
 
@@ -493,7 +500,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyHotkey()
     {
-        if (!Enabled || !HotkeyEnabled || IsCapturingHotkey || !Hotkey.IsValid)
+        OnPropertyChanged(nameof(LayoutHotkeyError));
+        OnPropertyChanged(nameof(LayoutHotkeyText));
+        if (!Enabled || IsCapturingHotkey || IsCapturingLayout)
         {
             _hotkeys.Unregister();
             HotkeyError = HotkeyEnabled && !Hotkey.IsValid && !IsCapturingHotkey
@@ -501,8 +510,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 : null;
             return;
         }
-        _hotkeys.Register(Hotkey);
-        HotkeyError = null;
+        _hotkeys.Register(HotkeyEnabled ? Hotkey : default, HasActiveWindows && LayoutHotkeyError == null ? LayoutHotkey : default);
+        HotkeyError = HotkeyEnabled && !Hotkey.IsValid ? "Сочетание не задано — нажмите на поле и введите новое" : null;
     }
 
     private static void OpenLink(string url)
@@ -525,6 +534,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private async void CenterAsync(IntPtr hwnd)
     {
+        _layout.Cancel(hwnd);
         try
         {
             var options = CurrentOptions;
@@ -538,6 +548,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _layout.Dispose();
         _updateTimer.Stop();
         if (_saveTimer.IsEnabled)
         {

@@ -161,7 +161,7 @@ internal static class WindowCenterer
         }
     }
 
-    private static bool TryGetBounds(IntPtr hwnd, out Native.RECT rect, out Native.RECT frame)
+    internal static bool TryGetBounds(IntPtr hwnd, out Native.RECT rect, out Native.RECT frame)
     {
         if (!Native.GetWindowRect(hwnd, out rect))
         {

@@ -25,29 +25,32 @@ internal sealed class HotkeyService : IDisposable
     private readonly Native.LowLevelKeyboardProc _proc;
     private Thread? _thread;
     private uint _threadId;
-    private volatile Shortcut? _shortcut;
+    private volatile Shortcut? _shortcut, _layout;
 
     // Touched by the hook thread only.
     private int _heldKey;
 
     public event Action? Pressed;
+    public event Action? RestorePressed;
 
     public HotkeyService() => _proc = HookProc;
 
-    public void Register(Hotkey hotkey)
+    public void Register(Hotkey center, Hotkey layout)
     {
-        if (!hotkey.IsValid)
+        if (!center.IsValid && !layout.IsValid)
         {
             Unregister();
             return;
         }
-        _shortcut = new((int)hotkey.VirtualKey, hotkey.Modifiers);
+        _shortcut = center.IsValid ? new((int)center.VirtualKey, center.Modifiers) : null;
+        _layout = layout.IsValid ? new((int)layout.VirtualKey, layout.Modifiers) : null;
         Start();
     }
 
     public void Unregister()
     {
         _shortcut = null;
+        _layout = null;
         Stop();
     }
 
@@ -111,16 +114,22 @@ internal sealed class HotkeyService : IDisposable
         }
 
         var shortcut = _shortcut;
-        if (!down || shortcut is null || shortcut.Vk != vk)
+        var layout = _layout;
+        if (!down || (shortcut?.Vk != vk && layout?.Vk != vk))
             return false;
         var modifiers = HeldModifiers();
-        if (shortcut.Modifiers != modifiers)
+        bool restore = layout?.Vk == vk && layout.Modifiers == modifiers;
+        if (!restore && (shortcut?.Vk != vk || modifiers != shortcut.Modifiers))
             return false;
 
         _heldKey = vk;
         if ((modifiers & (ModifierKeys.Windows | ModifierKeys.Alt)) != 0)
             PressDummyKey();
-        _dispatcher.BeginInvoke(() => Pressed?.Invoke());
+        _dispatcher.BeginInvoke(() =>
+        {
+            if (restore) RestorePressed?.Invoke();
+            else Pressed?.Invoke();
+        });
         return true;
     }
 

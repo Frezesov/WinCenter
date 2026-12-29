@@ -14,6 +14,10 @@ public sealed class AppSettings
     public Key HotkeyKey { get; set; } = Hotkey.Default.Key;
 
     public bool AutoEnabled { get; set; }
+    public bool RestoreLayout { get; set; } = true;
+    public List<SavedWindow> Layout { get; set; } = [];
+    public ModifierKeys LayoutModifiers { get; set; }
+    public Key LayoutKey { get; set; }
     public bool OnlyNewWindows { get; set; } = true;
     public bool SmartFilter { get; set; } = true;
     public bool FastReaction { get; set; }
@@ -84,6 +88,8 @@ internal sealed class SettingsStore
         }
     }
 
+    internal SettingsStore(string filePath) => FilePath = filePath;
+
     public AppSettings Load()
     {
         try
@@ -98,7 +104,7 @@ internal sealed class SettingsStore
         return new AppSettings();
     }
 
-    public void Save(AppSettings settings)
+    public bool Save(AppSettings settings)
     {
         try
         {
@@ -106,10 +112,12 @@ internal sealed class SettingsStore
             var tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Json));
             File.Move(tmp, FilePath, overwrite: true);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorLog.Write(ex);
+            return false;
         }
     }
 }

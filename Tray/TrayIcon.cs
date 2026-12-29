@@ -50,11 +50,16 @@ internal sealed class TrayIcon : IDisposable
         _menu.SetResourceReference(FrameworkElement.StyleProperty, "MenuStyle");
         _menu.Items.Add(_headerItem);
         _menu.Items.Add(new Separator());
-        _menu.Items.Add(CheckItem("Центрирование включено", nameof(MainViewModel.Enabled)));
+        _menu.Items.Add(CheckItem("WinCenter включён", nameof(MainViewModel.Enabled)));
         _menu.Items.Add(_centerItem);
+        var restore = new MenuItem { Header = "Восстановить расположение окон", Command = vm.RestoreLayoutCommand };
+        restore.SetBinding(MenuItem.InputGestureTextProperty, nameof(MainViewModel.LayoutHotkeyText));
+        restore.SetBinding(UIElement.IsEnabledProperty, nameof(MainViewModel.HasActiveWindows));
+        _menu.Items.Add(restore);
         _menu.Items.Add(new Separator());
         _menu.Items.Add(CheckItem("Центрирование по сочетанию клавиш", nameof(MainViewModel.HotkeyEnabled)));
         _menu.Items.Add(CheckItem("Автоматическое центрирование окон", nameof(MainViewModel.AutoEnabled)));
+        _menu.Items.Add(CheckItem("Автоматическая расстановка окон", nameof(MainViewModel.RestoreLayout)));
         _menu.Items.Add(_excludeItem);
         _menu.Items.Add(new Separator());
         _menu.Items.Add(CheckItem("Запускать вместе с Windows", nameof(MainViewModel.Autostart)));

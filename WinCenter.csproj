@@ -18,10 +18,10 @@
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
     <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
     <NuGetAudit>false</NuGetAudit>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Product>WinCenter</Product>
     <AssemblyTitle>WinCenter</AssemblyTitle>
-    <Description>Центрирование окон по сочетанию клавиш и автоматически</Description>
+    <Description>Центрирование окон и восстановление их расположения на мониторах</Description>
     <Copyright>Основано на Window Centering Helper (Kamil Szymborski)</Copyright>
     <NeutralLanguage>ru-RU</NeutralLanguage>
     <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
@@ -32,7 +32,16 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(Portable)' == 'true'">
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Распаковка один раз уменьшает расход памяти постоянно работающей программы. -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+  </PropertyGroup>
+
   <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
+    <InternalsVisibleTo Include="WinCenter.Tests" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
   </ItemGroup>

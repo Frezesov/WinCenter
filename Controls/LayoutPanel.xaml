@@ -1,0 +1,113 @@
+<UserControl x:Class="WinCenter.Controls.LayoutPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WinCenter.Controls"
+             Focusable="False">
+    <StackPanel>
+        <controls:SettingsExpander Glyph="&#xE7F4;" IsExpanded="True"
+                                   Title="Автоматическая расстановка"
+                                   Description="При запуске WinCenter и каждом новом открытии окна">
+            <controls:SettingsExpander.HeaderContent>
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding RestoreLayout}" />
+            </controls:SettingsExpander.HeaderContent>
+            <StackPanel>
+                <Grid Margin="16,12,16,0">
+                    <TextBlock Text="Сохранённая раскладка" Style="{StaticResource RowTitle}"
+                               FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button HorizontalAlignment="Right" Click="OnAddWindow" AutomationProperties.Name="Добавить окно">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:Glyph Text="&#xE710;" FontFamily="{StaticResource IconFontFamily}"
+                                            FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="Добавить окно" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Border Margin="16,12,16,8" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                        BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                    <Grid>
+                        <Rectangle Opacity="0.13" IsHitTestVisible="False">
+                            <Rectangle.Fill>
+                                <DrawingBrush Viewport="0,0,16,16" ViewportUnits="Absolute" TileMode="Tile"
+                                              Viewbox="0,0,16,16" ViewboxUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <GeometryDrawing Brush="{DynamicResource TextFillColorSecondaryBrush}">
+                                            <GeometryDrawing.Geometry>
+                                                <EllipseGeometry Center="8,8" RadiusX="0.9" RadiusY="0.9" />
+                                            </GeometryDrawing.Geometry>
+                                        </GeometryDrawing>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <StackPanel Margin="8,12,8,8">
+                            <controls:MonitorPreview x:Name="Preview" Items="{Binding LayoutItems}" Height="224"
+                                                     AutomationProperties.Name="Мониторы и сохранённые положения окон" />
+                            <TextBlock Text="{Binding Hint, ElementName=Preview}" Style="{StaticResource RowDescription}"
+                                       HorizontalAlignment="Center" Margin="0,6,0,0" IsHitTestVisible="False" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <TextBlock Margin="16,4,16,16" Style="{StaticResource RowDescription}"
+                           Text="Расставьте окна и добавьте их по одному. WinCenter запомнит размер и место каждого окна."
+                           Visibility="{Binding HasLayout, Converter={StaticResource InverseBoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding LayoutItems}" Focusable="False" Margin="16,0"
+                              AutomationProperties.Name="Сохранённые окна">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="40" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding Included}" VerticalAlignment="Center"
+                                          ToolTip="Учитывать при сохранении и восстановлении"
+                                          AutomationProperties.Name="{Binding Name, StringFormat=Учитывать {0}}" />
+                                <Image Grid.Column="1" Width="24" Height="24" Source="{Binding Icon}"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                <StackPanel Grid.Column="2" Margin="6,0" VerticalAlignment="Center" IsEnabled="{Binding Included}">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource RowDescription}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="3" Text="{Binding Activity}" Style="{StaticResource RowDescription}"
+                                           VerticalAlignment="Center" Margin="4,0,10,0" MaxWidth="140"
+                                           ToolTip="Последняя автоматическая проверка в этом сеансе WinCenter" />
+                                <Button Grid.Column="4" Style="{StaticResource IconButton}" Content="&#xE711;"
+                                        Command="{Binding RemoveCommand}" ToolTip="Убрать из раскладки"
+                                        AutomationProperties.Name="{Binding Name, StringFormat=Убрать {0} из раскладки}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Margin="16,10,16,14" Visibility="{Binding HasLayout, Converter={StaticResource BoolToVisibility}}">
+                    <WrapPanel IsEnabled="{Binding HasActiveWindows}">
+                        <Button Command="{Binding SaveLayoutCommand}" Style="{DynamicResource AccentButtonStyle}"
+                                ToolTip="Заменить сохранённые размеры и позиции отмеченных окон" Margin="0,0,8,4"
+                                AutomationProperties.Name="Запомнить расположение">
+                            <StackPanel Orientation="Horizontal">
+                                <controls:Glyph Text="&#xE74E;" FontFamily="{StaticResource IconFontFamily}" FontSize="14"
+                                                VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Запомнить расположение" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding RestoreLayoutCommand}" Content="Восстановить" Margin="0,0,0,4"
+                                AutomationProperties.Name="Восстановить расположение" />
+                    </WrapPanel>
+                </StackPanel>
+                <TextBlock Style="{StaticResource RowDescription}" Text="{Binding LayoutMessage}" Margin="16,0,16,12"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Border Style="{StaticResource Divider}" />
+                <controls:SettingsCard Style="{StaticResource SettingsRow}" Title="Сочетание для восстановления"
+                                       Description="По желанию. Backspace очищает сочетание">
+                    <controls:SettingsCard.Detail>
+                        <TextBlock Style="{StaticResource ErrorText}" Text="{Binding LayoutHotkeyError}" />
+                    </controls:SettingsCard.Detail>
+                    <controls:HotkeyBox Hotkey="{Binding LayoutHotkey}" IsCapturing="{Binding IsCapturingLayout, Mode=OneWayToSource}"
+                                        AutomationProperties.Name="Сочетание для восстановления раскладки" />
+                </controls:SettingsCard>
+            </StackPanel>
+        </controls:SettingsExpander>
+    </StackPanel>
+</UserControl>
